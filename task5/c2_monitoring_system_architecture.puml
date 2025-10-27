@@ -1,0 +1,186 @@
+@startuml C2_Monitoring_System_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title GoFuture Monitoring System Architecture - C2 Level
+
+Person(platform_admin, "Platform Administrator", "Управляет всей платформой")
+Person(partner_admin, "Partner Administrator", "Управляет партнёром")
+Person(ops_engineer, "Operations Engineer", "Мониторинг и поддержка")
+Person(sre_engineer, "SRE Engineer", "Site Reliability Engineering")
+
+System_Boundary(monitoring_system, "Monitoring System") {
+    
+    ' ### METRICS COLLECTION ###
+    Container(prometheus, "Prometheus", "Metrics Collection", "Сбор и хранение метрик")
+    Container(node_exporter, "Node Exporter", "System Metrics", "Метрики узлов")
+    Container(cadvisor, "cAdvisor", "Container Metrics", "Метрики контейнеров")
+    Container(application_metrics, "Application Metrics", "Custom Metrics", "Бизнес-метрики приложений")
+    
+    ' ### LOG COLLECTION ###
+    Container(filebeat, "Filebeat", "Log Shipper", "Сбор логов из файлов")
+    Container(logstash, "Logstash", "Log Processing", "Обработка и обогащение логов")
+    Container(elasticsearch, "Elasticsearch", "Log Storage", "Хранение и поиск логов")
+    Container(kibana, "Kibana", "Log Analysis", "Анализ и визуализация логов")
+    
+    ' ### TRACING ###
+    Container(jaeger_collector, "Jaeger Collector", "Trace Collection", "Сбор трейсов")
+    Container(jaeger_query, "Jaeger Query", "Trace Query", "Поиск и анализ трейсов")
+    Container(jaeger_ui, "Jaeger UI", "Trace Visualization", "Визуализация трейсов")
+    
+    ' ### VISUALIZATION ###
+    Container(grafana, "Grafana", "Metrics Dashboard", "Дашборды метрик")
+    Container(grafana_alerting, "Grafana Alerting", "Alert Management", "Управление алертами")
+    
+    ' ### ALERTING ###
+    Container(alertmanager, "Alertmanager", "Alert Routing", "Маршрутизация алертов")
+    Container(slack_notifier, "Slack Notifier", "Slack Alerts", "Уведомления в Slack")
+    Container(email_notifier, "Email Notifier", "Email Alerts", "Email уведомления")
+    Container(pagerduty, "PagerDuty", "Incident Management", "Управление инцидентами")
+    
+    ' ### MONITORING SERVICES ###
+    Container(monitoring_api, "Monitoring API", "Spring Boot", "API для мониторинга")
+    Container(health_checker, "Health Checker", "Spring Boot", "Проверка здоровья сервисов")
+    Container(sla_monitor, "SLA Monitor", "Spring Boot", "Мониторинг SLA")
+    Container(security_monitor, "Security Monitor", "Spring Boot", "Мониторинг безопасности")
+    
+    ' ### AUTOMATION ###
+    Container(auto_healer, "Auto Healer", "Spring Boot", "Автоматическое восстановление")
+    Container(scaler, "Auto Scaler", "Kubernetes HPA", "Автоматическое масштабирование")
+    Container(incident_manager, "Incident Manager", "Spring Boot", "Управление инцидентами")
+    
+    ' ### REPORTING ###
+    Container(report_generator, "Report Generator", "Spring Boot", "Генерация отчётов")
+    Container(compliance_monitor, "Compliance Monitor", "Spring Boot", "Мониторинг соответствия")
+    Container(audit_logger, "Audit Logger", "Spring Boot", "Аудит и логирование")
+    
+    ' ### DATABASES ###
+    ContainerDb(monitoring_db, "Monitoring DB", "PostgreSQL", "Хранение конфигурации мониторинга")
+    ContainerDb(incident_db, "Incident DB", "PostgreSQL", "Хранение инцидентов")
+    ContainerDb(metrics_db, "Metrics DB", "InfluxDB", "Хранение метрик")
+}
+
+' ### PARTNER SERVICES (Example) ###
+System_Boundary(partner_services, "Partner Services") {
+    Container(booking_service, "Booking Service", "Python/Django", "Микросервис бронирований")
+    Container(driver_service, "Driver Service", "Python/Django", "Микросервис водителей")
+    Container(payment_service, "Payment Service", "Python/Django", "Микросервис платежей")
+    Container(analytics_service, "Analytics Service", "Python/Django", "Микросервис аналитики")
+    
+    ContainerDb(partner_db, "Partner Database", "PostgreSQL", "База данных партнёра")
+}
+
+' ### EXTERNAL SYSTEMS ###
+System_Ext(kubernetes_cluster, "Kubernetes Cluster", "Целевой кластер")
+System_Ext(slack_workspace, "Slack Workspace", "Командная коммуникация")
+System_Ext(email_server, "Email Server", "SMTP сервер")
+System_Ext(external_monitoring, "External Monitoring", "Datadog, New Relic")
+
+' ### USER INTERACTIONS ###
+Rel(platform_admin, grafana, "Просмотр дашбордов")
+Rel(partner_admin, grafana, "Просмотр метрик партнёра")
+Rel(ops_engineer, alertmanager, "Управление алертами")
+Rel(sre_engineer, jaeger_ui, "Анализ трейсов")
+
+' ### METRICS COLLECTION ###
+Rel(node_exporter, prometheus, "System Metrics")
+Rel(cadvisor, prometheus, "Container Metrics")
+Rel(application_metrics, prometheus, "Application Metrics")
+Rel(booking_service, prometheus, "Service Metrics")
+Rel(driver_service, prometheus, "Service Metrics")
+Rel(payment_service, prometheus, "Service Metrics")
+Rel(analytics_service, prometheus, "Service Metrics")
+
+' ### LOG COLLECTION ###
+Rel(filebeat, logstash, "Raw Logs")
+Rel(logstash, elasticsearch, "Processed Logs")
+Rel(elasticsearch, kibana, "Log Data")
+Rel(booking_service, filebeat, "Application Logs")
+Rel(driver_service, filebeat, "Application Logs")
+Rel(payment_service, filebeat, "Application Logs")
+Rel(analytics_service, filebeat, "Application Logs")
+
+' ### TRACING ###
+Rel(jaeger_collector, jaeger_query, "Trace Data")
+Rel(jaeger_query, jaeger_ui, "Trace Queries")
+Rel(booking_service, jaeger_collector, "Distributed Traces")
+Rel(driver_service, jaeger_collector, "Distributed Traces")
+Rel(payment_service, jaeger_collector, "Distributed Traces")
+Rel(analytics_service, jaeger_collector, "Distributed Traces")
+
+' ### VISUALIZATION ###
+Rel(prometheus, grafana, "Metrics Data")
+Rel(elasticsearch, grafana, "Log Data")
+Rel(jaeger_query, grafana, "Trace Data")
+Rel(grafana, grafana_alerting, "Alert Rules")
+
+' ### ALERTING ###
+Rel(grafana_alerting, alertmanager, "Alert Notifications")
+Rel(prometheus, alertmanager, "Prometheus Alerts")
+Rel(alertmanager, slack_notifier, "Slack Alerts")
+Rel(alertmanager, email_notifier, "Email Alerts")
+Rel(alertmanager, pagerduty, "Critical Alerts")
+
+' ### MONITORING SERVICES ###
+Rel(monitoring_api, prometheus, "Metrics Queries")
+Rel(monitoring_api, elasticsearch, "Log Queries")
+Rel(monitoring_api, jaeger_query, "Trace Queries")
+Rel(health_checker, kubernetes_cluster, "Health Checks")
+Rel(sla_monitor, prometheus, "SLA Metrics")
+Rel(security_monitor, elasticsearch, "Security Logs")
+
+' ### AUTOMATION ###
+Rel(auto_healer, kubernetes_cluster, "Service Recovery")
+Rel(scaler, kubernetes_cluster, "Auto Scaling")
+Rel(incident_manager, incident_db, "Incident Data")
+Rel(incident_manager, pagerduty, "Incident Creation")
+
+' ### REPORTING ###
+Rel(report_generator, prometheus, "Metrics Reports")
+Rel(report_generator, elasticsearch, "Log Reports")
+Rel(compliance_monitor, audit_logger, "Compliance Data")
+Rel(audit_logger, elasticsearch, "Audit Logs")
+
+' ### DATA STORAGE ###
+Rel(monitoring_api, monitoring_db, "Configuration")
+Rel(incident_manager, incident_db, "Incidents")
+Rel(prometheus, metrics_db, "Metrics Storage")
+
+' ### EXTERNAL INTEGRATIONS ###
+Rel(slack_notifier, slack_workspace, "Notifications")
+Rel(email_notifier, email_server, "Email Alerts")
+Rel(monitoring_api, external_monitoring, "External Metrics")
+
+' ### MONITORING LEVELS ###
+note right of prometheus
+  Infrastructure Level:
+  - CPU, Memory, Disk
+  - Network throughput
+  - Pod health status
+  - Node availability
+end note
+
+note right of application_metrics
+  Application Level:
+  - Response time
+  - Throughput
+  - Error rates
+  - Resource utilization
+end note
+
+note right of sla_monitor
+  Business Level:
+  - Partner metrics
+  - User activity
+  - Business processes
+  - SLA compliance
+end note
+
+note right of security_monitor
+  Security Level:
+  - Authentication
+  - Authorization
+  - Data access
+  - Suspicious activity
+end note
+
+@enduml
