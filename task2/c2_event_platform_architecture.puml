@@ -1,0 +1,221 @@
+@startuml C2_Event_Platform_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title GoFuture Event Platform Architecture - C2 Level
+
+Person(passenger, "Пассажир", "Заказывает поездки через мобильное приложение")
+Person(driver, "Водитель", "Принимает заказы через мобильное приложение")
+Person(manager, "Корпоративный менеджер", "Управляет корпоративными поездками")
+Person(sre_engineer, "SRE инженер", "Мониторит и поддерживает событийную платформу")
+
+System_Boundary(go_future_event_platform, "GoFuture Event-Driven Platform") {
+    
+    ' ### CLIENT APPLICATIONS ###
+    Container(web_passenger, "Пассажирское приложение", "iOS/Android/Huawei", "Интерфейс для пассажиров")
+    Container(web_driver, "Водительское приложение", "iOS/Android/Huawei", "Интерфейс для водителей")
+    Container(web_portal, "Корпоративный веб-портал", "Web Application", "Управление заказами")
+    
+    ' ### API GATEWAY ###
+    Container(api_gateway, "API Gateway", "Kong/AWS API Gateway", "Единая точка входа, аутентификация, rate limiting")
+    
+    ' ### SERVICE MESH ###
+    Container(service_mesh, "Service Mesh", "Istio", "Управление трафиком, mTLS, circuit breaker")
+    
+    ' ### EVENT-DRIVEN MICROSERVICES ###
+    Container(booking_service, "Booking Service", "Python/Django", "Управление бронированиями и поездками")
+    Container(driver_service, "Driver Service", "Python/Django", "Управление водителями и их статусом")
+    Container(payment_service, "Payment Service", "Python/Django", "Обработка платежей от пассажиров")
+    Container(pricing_service, "Pricing Service", "Python/Django", "Динамическое ценообразование")
+    Container(payout_service, "Payout Service", "Python/Django", "Выплаты водителям")
+    Container(notification_service, "Notification Service", "Python/Django", "Управление уведомлениями")
+    Container(geography_service, "Geography Service", "Python/Django", "Геопоиск и маршрутизация")
+    Container(analytics_service, "Analytics Service", "Python/Django", "Сбор и анализ данных")
+    Container(fraud_service, "Fraud Service", "Python/Django", "Обнаружение мошенничества")
+    Container(identity_service, "Identity Service", "Python/Django", "Аутентификация и авторизация")
+    
+    ' ### EVENT PLATFORM ###
+    Container(kafka_cluster, "Kafka Cluster", "Apache Kafka", "Event streaming platform с партиционированием по регионам")
+    Container(saga_orchestrator, "Saga Orchestrator", "Custom Service", "Координация распределённых транзакций")
+    Container(event_store, "Event Store", "Custom Service", "Хранение и воспроизведение событий")
+    
+    ' ### STREAM PROCESSING ###
+    Container(kafka_streams, "Kafka Streams", "Apache Kafka Streams", "Real-time обработка событий")
+    Container(flink_cluster, "Flink Cluster", "Apache Flink", "Complex event processing и ML pipelines")
+    
+    ' ### DATABASES ###
+    ContainerDb(db_booking, "Booking DB", "PostgreSQL", "Данные бронирований")
+    ContainerDb(db_driver, "Driver DB", "PostgreSQL", "Данные водителей")
+    ContainerDb(db_payment, "Payment DB", "PostgreSQL", "Данные платежей")
+    ContainerDb(db_pricing, "Pricing DB", "PostgreSQL", "Данные ценообразования")
+    ContainerDb(db_payout, "Payout DB", "PostgreSQL", "Данные выплат")
+    ContainerDb(db_notification, "Notification DB", "PostgreSQL", "Данные уведомлений")
+    ContainerDb(db_geography, "Geography DB", "PostgreSQL", "Географические данные")
+    ContainerDb(db_analytics, "Analytics DB", "ClickHouse", "Аналитические данные")
+    ContainerDb(db_fraud, "Fraud DB", "PostgreSQL", "Данные мошенничества")
+    ContainerDb(db_identity, "Identity DB", "PostgreSQL", "Данные пользователей")
+    ContainerDb(db_search, "Search Index", "Elasticsearch", "Геопоиск водителей")
+    ContainerDb(db_cache, "Cache", "Redis", "Кэширование данных")
+    ContainerDb(db_saga_state, "Saga State DB", "PostgreSQL", "Состояние саг")
+    
+    ' ### MONITORING STACK ###
+    Container(prometheus, "Prometheus", "Monitoring", "Сбор метрик")
+    Container(grafana, "Grafana", "Dashboard", "Визуализация метрик и дашборды")
+    Container(loki, "Loki", "Log Aggregation", "Сбор и анализ логов")
+    Container(jaeger, "Jaeger", "Distributed Tracing", "Трассировка запросов")
+    Container(alert_manager, "Alertmanager", "Alert System", "Управление алертами")
+    Container(kafka_manager, "Kafka Manager", "Confluent Control Center", "Мониторинг Kafka кластера")
+    Container(flink_web_ui, "Flink Web UI", "Apache Flink", "Мониторинг Flink jobs")
+}
+
+' ### EXTERNAL SYSTEMS ###
+System_Ext(yandex_pay, "Яндекс.Пэй", "Платежный шлюз")
+System_Ext(yandex_maps, "Яндекс.Карты", "Картографический сервис")
+System_Ext(fcm, "FCM", "Push-сервис Google")
+System_Ext(apns, "APNs", "Push-сервис Apple")
+System_Ext(huawei_push, "Huawei Push Kit", "Push-сервис Huawei")
+System_Ext(bank_api, "API Банка", "Банковские выплаты")
+
+' ### USER CONNECTIONS ###
+Rel(passenger, web_passenger, "Использует")
+Rel(driver, web_driver, "Использует")
+Rel(manager, web_portal, "Использует")
+Rel(sre_engineer, grafana, "Мониторит")
+
+' ### CLIENT TO API GATEWAY ###
+Rel(web_passenger, api_gateway, "HTTP/REST API")
+Rel(web_driver, api_gateway, "HTTP/REST API")
+Rel(web_portal, api_gateway, "HTTP/REST API")
+
+' ### API GATEWAY TO SERVICE MESH ###
+Rel(api_gateway, service_mesh, "HTTP/REST API")
+
+' ### SERVICE MESH TO MICROSERVICES ###
+Rel(service_mesh, booking_service, "HTTP/REST API")
+Rel(service_mesh, driver_service, "HTTP/REST API")
+Rel(service_mesh, payment_service, "HTTP/REST API")
+Rel(service_mesh, pricing_service, "HTTP/REST API")
+Rel(service_mesh, payout_service, "HTTP/REST API")
+Rel(service_mesh, notification_service, "HTTP/REST API")
+Rel(service_mesh, geography_service, "HTTP/REST API")
+Rel(service_mesh, analytics_service, "HTTP/REST API")
+Rel(service_mesh, fraud_service, "HTTP/REST API")
+Rel(service_mesh, identity_service, "HTTP/REST API")
+
+' ### MICROSERVICES TO KAFKA (Event Publishing) ###
+Rel(booking_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(driver_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(payment_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(pricing_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(payout_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(notification_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(geography_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(analytics_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+Rel(fraud_service, kafka_cluster, "Publishes Events", "Kafka Producer")
+
+' ### KAFKA TO STREAM PROCESSING ###
+Rel(kafka_cluster, kafka_streams, "Consumes Events", "Kafka Consumer")
+Rel(kafka_cluster, flink_cluster, "Consumes Events", "Kafka Consumer")
+
+' ### STREAM PROCESSING TO MICROSERVICES ###
+Rel(kafka_streams, pricing_service, "Updates Pricing", "HTTP/REST API")
+Rel(kafka_streams, notification_service, "Triggers Notifications", "HTTP/REST API")
+Rel(flink_cluster, analytics_service, "Updates Analytics", "HTTP/REST API")
+Rel(flink_cluster, fraud_service, "Fraud Detection", "HTTP/REST API")
+
+' ### SAGA ORCHESTRATOR ###
+Rel(saga_orchestrator, kafka_cluster, "Publishes Saga Events", "Kafka Producer")
+Rel(kafka_cluster, saga_orchestrator, "Consumes Domain Events", "Kafka Consumer")
+Rel(saga_orchestrator, booking_service, "Orchestrates Booking", "HTTP/REST API")
+Rel(saga_orchestrator, payment_service, "Orchestrates Payment", "HTTP/REST API")
+Rel(saga_orchestrator, payout_service, "Orchestrates Payout", "HTTP/REST API")
+
+' ### EVENT STORE ###
+Rel(kafka_cluster, event_store, "Stores Events", "Event Sourcing")
+Rel(event_store, saga_orchestrator, "Replays Events", "Event Replay")
+
+' ### MICROSERVICES TO DATABASES ###
+Rel(booking_service, db_booking, "ORM/SQL")
+Rel(driver_service, db_driver, "ORM/SQL")
+Rel(payment_service, db_payment, "ORM/SQL")
+Rel(pricing_service, db_pricing, "ORM/SQL")
+Rel(payout_service, db_payout, "ORM/SQL")
+Rel(notification_service, db_notification, "ORM/SQL")
+Rel(geography_service, db_geography, "ORM/SQL")
+Rel(analytics_service, db_analytics, "SQL")
+Rel(fraud_service, db_fraud, "ORM/SQL")
+Rel(identity_service, db_identity, "ORM/SQL")
+Rel(saga_orchestrator, db_saga_state, "ORM/SQL")
+
+' ### MICROSERVICES TO CACHE ###
+Rel(booking_service, db_cache, "Redis")
+Rel(driver_service, db_cache, "Redis")
+Rel(pricing_service, db_cache, "Redis")
+Rel(geography_service, db_cache, "Redis")
+
+' ### GEOGRAPHY SERVICE TO SEARCH ###
+Rel(geography_service, db_search, "Elasticsearch API")
+
+' ### EXTERNAL INTEGRATIONS ###
+Rel(payment_service, yandex_pay, "REST API")
+Rel(geography_service, yandex_maps, "REST API")
+Rel(notification_service, fcm, "REST API")
+Rel(notification_service, apns, "REST API")
+Rel(notification_service, huawei_push, "REST API")
+Rel(payout_service, bank_api, "REST API")
+
+' ### MONITORING - METRICS ###
+Rel(booking_service, prometheus, "Metrics")
+Rel(driver_service, prometheus, "Metrics")
+Rel(payment_service, prometheus, "Metrics")
+Rel(pricing_service, prometheus, "Metrics")
+Rel(payout_service, prometheus, "Metrics")
+Rel(notification_service, prometheus, "Metrics")
+Rel(geography_service, prometheus, "Metrics")
+Rel(analytics_service, prometheus, "Metrics")
+Rel(fraud_service, prometheus, "Metrics")
+Rel(identity_service, prometheus, "Metrics")
+Rel(saga_orchestrator, prometheus, "Metrics")
+Rel(kafka_cluster, prometheus, "Metrics")
+Rel(flink_cluster, prometheus, "Metrics")
+
+Rel(prometheus, grafana, "PromQL")
+Rel(prometheus, alert_manager, "Alert Rules")
+Rel(alert_manager, sre_engineer, "Notifications")
+
+' ### MONITORING - LOGS ###
+Rel(booking_service, loki, "Logs")
+Rel(driver_service, loki, "Logs")
+Rel(payment_service, loki, "Logs")
+Rel(pricing_service, loki, "Logs")
+Rel(payout_service, loki, "Logs")
+Rel(notification_service, loki, "Logs")
+Rel(geography_service, loki, "Logs")
+Rel(analytics_service, loki, "Logs")
+Rel(fraud_service, loki, "Logs")
+Rel(identity_service, loki, "Logs")
+Rel(saga_orchestrator, loki, "Logs")
+Rel(kafka_cluster, loki, "Logs")
+Rel(flink_cluster, loki, "Logs")
+
+' ### MONITORING - TRACING ###
+Rel(booking_service, jaeger, "Traces")
+Rel(driver_service, jaeger, "Traces")
+Rel(payment_service, jaeger, "Traces")
+Rel(pricing_service, jaeger, "Traces")
+Rel(payout_service, jaeger, "Traces")
+Rel(notification_service, jaeger, "Traces")
+Rel(geography_service, jaeger, "Traces")
+Rel(analytics_service, jaeger, "Traces")
+Rel(fraud_service, jaeger, "Traces")
+Rel(identity_service, jaeger, "Traces")
+Rel(saga_orchestrator, jaeger, "Traces")
+
+' ### KAFKA MONITORING ###
+Rel(kafka_cluster, kafka_manager, "Management API")
+Rel(kafka_manager, grafana, "Kafka Metrics")
+
+' ### FLINK MONITORING ###
+Rel(flink_cluster, flink_web_ui, "Web UI")
+Rel(flink_web_ui, grafana, "Flink Metrics")
+
+@enduml

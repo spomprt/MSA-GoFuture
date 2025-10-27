@@ -1,0 +1,166 @@
+@startuml C2_Data_Pipeline_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title GoFuture Data Pipeline Architecture - C2 Level
+
+Person(data_scientist, "Data Scientist", "Разрабатывает и обучает ML-модели")
+Person(business_analyst, "Business Analyst", "Создает отчеты и анализирует данные")
+Person(data_engineer, "Data Engineer", "Поддерживает пайплайны данных")
+Person(ml_engineer, "ML Engineer", "Развертывает и обслуживает ML-модели")
+Person(business_user, "Business User", "Использует BI-дашборды для принятия решений")
+
+System_Boundary(go_future_data_platform, "GoFuture Data Platform") {
+    
+    ' ### DATA SOURCES ###
+    Container(booking_service, "Booking Service", "Python/Django", "Микросервис бронирований")
+    Container(driver_service, "Driver Service", "Python/Django", "Микросервис водителей")
+    Container(payment_service, "Payment Service", "Python/Django", "Микросервис платежей")
+    Container(pricing_service, "Pricing Service", "Python/Django", "Микросервис ценообразования")
+    Container(analytics_service, "Analytics Service", "Python/Django", "Микросервис аналитики")
+    Container(fraud_service, "Fraud Service", "Python/Django", "Микросервис мошенничества")
+    Container(geography_service, "Geography Service", "Python/Django", "Микросервис географии")
+    
+    ' ### EVENT BUS ###
+    Container(event_bus, "Event Bus", "Apache Kafka", "Асинхронная коммуникация между сервисами")
+    
+    ' ### DATABASES ###
+    ContainerDb(db_booking, "Booking DB", "PostgreSQL", "Данные бронирований")
+    ContainerDb(db_driver, "Driver DB", "PostgreSQL", "Данные водителей")
+    ContainerDb(db_payment, "Payment DB", "PostgreSQL", "Данные платежей")
+    ContainerDb(db_pricing, "Pricing DB", "PostgreSQL", "Данные ценообразования")
+    ContainerDb(db_analytics, "Analytics DB", "ClickHouse", "Аналитические данные")
+    ContainerDb(db_fraud, "Fraud DB", "PostgreSQL", "Данные мошенничества")
+    ContainerDb(db_geography, "Geography DB", "PostgreSQL", "Географические данные")
+    
+    ' ### DATA INGESTION LAYER ###
+    Container(kafka_connect, "Kafka Connect", "Apache Kafka Connect", "CDC и репликация данных")
+    Container(nifi, "Apache NiFi", "Data Flow", "Обработка файловых данных и интеграция")
+    
+    ' ### DATA STORAGE LAYER ###
+    Container(data_lake, "Data Lake", "Apache Iceberg", "Хранение сырых данных")
+    Container(data_warehouse, "Data Warehouse", "ClickHouse", "Структурированные данные для аналитики")
+    Container(feature_store, "Feature Store", "Feast", "Хранение признаков для ML-моделей")
+    
+    ' ### DATA PROCESSING LAYER ###
+    Container(spark, "Apache Spark", "Batch Processing", "ETL/ELT процессы и агрегация")
+    Container(flink, "Apache Flink", "Stream Processing", "Обработка данных в реальном времени")
+    Container(airflow, "Apache Airflow", "Workflow Orchestration", "Оркестрация ETL процессов")
+    
+    ' ### ML PLATFORM ###
+    Container(mlflow, "MLflow", "ML Lifecycle", "Управление экспериментами и моделями")
+    Container(kserve, "KServe", "Model Serving", "Развертывание и обслуживание ML-моделей")
+    Container(feast_serving, "Feast Feature Serving", "Feature Store", "Real-time feature serving")
+    
+    ' ### BI TOOLS ###
+    Container(superset, "Apache Superset", "BI Dashboard", "Интерактивные дашборды и визуализация")
+    Container(druid, "Apache Druid", "Real-time Analytics", "OLAP запросы в реальном времени")
+    Container(grafana, "Grafana", "Operational Dashboard", "Мониторинг метрик и алерты")
+    
+    ' ### DATA QUALITY LAYER ###
+    Container(great_expectations, "Great Expectations", "Data Validation", "Валидация качества данных")
+    Container(griffin, "Apache Griffin", "Data Profiling", "Профилирование и мониторинг данных")
+    Container(atlas, "Apache Atlas", "Data Governance", "Управление метаданными и lineage")
+    
+    ' ### MONITORING ###
+    Container(prometheus, "Prometheus", "Metrics Collection", "Сбор метрик системы")
+    Container(alert_manager, "Alertmanager", "Alert Management", "Управление алертами")
+}
+
+' ### EXTERNAL SYSTEMS ###
+System_Ext(yandex_maps, "Яндекс.Карты", "Картографический сервис")
+System_Ext(weather_api, "Weather API", "Погодные данные")
+System_Ext(traffic_api, "Traffic API", "Данные о трафике")
+
+' ### USER CONNECTIONS ###
+Rel(data_scientist, mlflow, "Разрабатывает модели")
+Rel(business_analyst, superset, "Создает отчеты")
+Rel(data_engineer, airflow, "Поддерживает пайплайны")
+Rel(ml_engineer, kserve, "Развертывает модели")
+Rel(business_user, superset, "Использует дашборды")
+
+' ### MICROSERVICES TO EVENT BUS ###
+Rel(booking_service, event_bus, "Publishes Events")
+Rel(driver_service, event_bus, "Publishes Events")
+Rel(payment_service, event_bus, "Publishes Events")
+Rel(pricing_service, event_bus, "Publishes Events")
+Rel(analytics_service, event_bus, "Publishes Events")
+Rel(fraud_service, event_bus, "Publishes Events")
+Rel(geography_service, event_bus, "Publishes Events")
+
+' ### MICROSERVICES TO DATABASES ###
+Rel(booking_service, db_booking, "Writes Data")
+Rel(driver_service, db_driver, "Writes Data")
+Rel(payment_service, db_payment, "Writes Data")
+Rel(pricing_service, db_pricing, "Writes Data")
+Rel(analytics_service, db_analytics, "Writes Data")
+Rel(fraud_service, db_fraud, "Writes Data")
+Rel(geography_service, db_geography, "Writes Data")
+
+' ### DATA INGESTION ###
+Rel(kafka_connect, db_booking, "CDC")
+Rel(kafka_connect, db_driver, "CDC")
+Rel(kafka_connect, db_payment, "CDC")
+Rel(kafka_connect, db_pricing, "CDC")
+Rel(kafka_connect, db_fraud, "CDC")
+Rel(kafka_connect, db_geography, "CDC")
+
+Rel(kafka_connect, data_lake, "Replicates Data")
+Rel(nifi, data_lake, "Processes Files")
+
+' ### EVENT BUS TO PROCESSING ###
+Rel(event_bus, flink, "Stream Processing")
+Rel(event_bus, druid, "Real-time Ingestion")
+
+' ### DATA PROCESSING ###
+Rel(data_lake, spark, "Batch Processing")
+Rel(spark, data_warehouse, "ETL")
+Rel(spark, feature_store, "Feature Engineering")
+
+Rel(flink, feature_store, "Real-time Features")
+Rel(flink, druid, "Real-time Aggregation")
+
+' ### WORKFLOW ORCHESTRATION ###
+Rel(airflow, spark, "Orchestrates")
+Rel(airflow, mlflow, "ML Pipeline")
+Rel(airflow, great_expectations, "Quality Checks")
+
+' ### ML PLATFORM ###
+Rel(mlflow, kserve, "Deploys Models")
+Rel(feature_store, feast_serving, "Serves Features")
+Rel(feast_serving, kserve, "Real-time Features")
+
+' ### BI TOOLS ###
+Rel(data_warehouse, superset, "Analytical Queries")
+Rel(druid, superset, "Real-time Queries")
+Rel(prometheus, grafana, "Metrics")
+Rel(prometheus, alert_manager, "Alerts")
+
+' ### DATA QUALITY ###
+Rel(great_expectations, data_lake, "Validates")
+Rel(great_expectations, data_warehouse, "Validates")
+Rel(griffin, data_lake, "Profiles")
+Rel(griffin, data_warehouse, "Monitors")
+Rel(atlas, data_lake, "Governs")
+Rel(atlas, data_warehouse, "Lineage")
+
+' ### EXTERNAL INTEGRATIONS ###
+Rel(geography_service, yandex_maps, "Maps API")
+Rel(nifi, weather_api, "Weather Data")
+Rel(nifi, traffic_api, "Traffic Data")
+
+' ### MONITORING ###
+Rel(spark, prometheus, "Metrics")
+Rel(flink, prometheus, "Metrics")
+Rel(airflow, prometheus, "Metrics")
+Rel(kserve, prometheus, "Metrics")
+Rel(superset, prometheus, "Metrics")
+
+Rel(alert_manager, data_engineer, "Data Alerts")
+Rel(alert_manager, ml_engineer, "ML Alerts")
+
+' ### ML MODEL INTEGRATION ###
+Rel(kserve, pricing_service, "Dynamic Pricing")
+Rel(kserve, fraud_service, "Fraud Detection")
+Rel(kserve, analytics_service, "Demand Forecasting")
+
+@enduml

@@ -1,0 +1,261 @@
+@startuml C2_Security_Enhanced_Architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title GoFuture Security-Enhanced Microservices Architecture - C2 Level
+
+Person(passenger, "Пассажир", "Заказывает поездки через мобильное приложение")
+Person(driver, "Водитель", "Принимает заказы через мобильное приложение")
+Person(manager, "Корпоративный менеджер", "Управляет корпоративными поездками")
+Person(accountant, "Бухгалтер", "Контролирует выплаты водителям")
+Person(dev_engineer, "Разработчик", "Разрабатывает и поддерживает сервисы")
+Person(sre_engineer, "SRE инженер", "Мониторит и поддерживает систему")
+Person(security_engineer, "Security инженер", "Управляет безопасностью системы")
+
+System_Boundary(go_future_system, "GoFuture Security-Enhanced Platform") {
+    
+    ' ### CLIENT APPLICATIONS ###
+    Container(web_passenger, "Пассажирское приложение", "iOS/Android/Huawei", "Интерфейс для пассажиров")
+    Container(web_driver, "Водительское приложение", "iOS/Android/Huawei", "Интерфейс для водителей")
+    Container(web_portal, "Корпоративный веб-портал", "Web Application", "Управление заказами")
+    Container(admin_portal, "Админ-панель", "Web Application", "Управление выплатами")
+    
+    ' ### SECURITY LAYER ###
+    Container(waf, "Web Application Firewall", "AWS WAF/CloudFlare", "Защита от веб-атак, DDoS, bot protection")
+    Container(api_firewall, "API Firewall", "Kong/AWS API Gateway", "API security, rate limiting, authentication")
+    Container(network_firewall, "Network Firewall", "AWS Security Groups/NSG", "Сетевая безопасность, segmentation")
+    Container(ddos_protection, "DDoS Protection", "CloudFlare/AWS Shield", "Защита от DDoS атак")
+    
+    ' ### API GATEWAY ###
+    Container(api_gateway, "API Gateway", "Kong/AWS API Gateway", "Единая точка входа, аутентификация, rate limiting")
+    
+    ' ### SERVICE MESH ###
+    Container(service_mesh, "Service Mesh", "Istio", "Управление трафиком, mTLS, circuit breaker")
+    
+    ' ### BACKWARD COMPATIBILITY LAYER ###
+    Container(compatibility_layer, "Backward Compatibility Layer", "Custom Service", "API адаптеры, data sync, fallback")
+    
+    ' ### MICROSERVICES ###
+    Container(booking_service, "Booking Service", "Python/Django", "Управление бронированиями и поездками")
+    Container(driver_service, "Driver Service", "Python/Django", "Управление водителями и их статусом")
+    Container(payment_service, "Payment Service", "Python/Django", "Обработка платежей от пассажиров")
+    Container(pricing_service, "Pricing Service", "Python/Django", "Динамическое ценообразование")
+    Container(payout_service, "Payout Service", "Python/Django", "Выплаты водителям")
+    Container(notification_service, "Notification Service", "Python/Django", "Управление уведомлениями")
+    Container(geography_service, "Geography Service", "Python/Django", "Геопоиск и маршрутизация")
+    Container(analytics_service, "Analytics Service", "Python/Django", "Сбор и анализ данных")
+    Container(fraud_service, "Fraud Service", "Python/Django", "Обнаружение мошенничества")
+    Container(identity_service, "Identity Service", "Python/Django", "Аутентификация и авторизация")
+    Container(config_service, "Configuration Service", "Python/Django", "Управление конфигурацией")
+    Container(audit_service, "Audit Service", "Python/Django", "Аудит и логирование операций")
+    
+    ' ### SECURITY SERVICES ###
+    Container(security_monitor, "Security Monitor", "SIEM/SOAR", "Мониторинг безопасности, обнаружение угроз")
+    Container(vulnerability_scanner, "Vulnerability Scanner", "Nessus/Qualys", "Сканирование уязвимостей")
+    Container(secret_manager, "Secret Manager", "AWS Secrets Manager/HashiCorp Vault", "Управление секретами")
+    Container(certificate_manager, "Certificate Manager", "AWS Certificate Manager", "Управление SSL сертификатами")
+    
+    ' ### EVENT BUS ###
+    Container(event_bus, "Event Bus", "Apache Kafka", "Асинхронная коммуникация между сервисами")
+    
+    ' ### DATABASES ###
+    ContainerDb(db_booking, "Booking DB", "PostgreSQL", "Данные бронирований")
+    ContainerDb(db_driver, "Driver DB", "PostgreSQL", "Данные водителей")
+    ContainerDb(db_payment, "Payment DB", "PostgreSQL", "Данные платежей")
+    ContainerDb(db_pricing, "Pricing DB", "PostgreSQL", "Данные ценообразования")
+    ContainerDb(db_payout, "Payout DB", "PostgreSQL", "Данные выплат")
+    ContainerDb(db_notification, "Notification DB", "PostgreSQL", "Данные уведомлений")
+    ContainerDb(db_geography, "Geography DB", "PostgreSQL", "Географические данные")
+    ContainerDb(db_analytics, "Analytics DB", "ClickHouse", "Аналитические данные")
+    ContainerDb(db_fraud, "Fraud DB", "PostgreSQL", "Данные мошенничества")
+    ContainerDb(db_identity, "Identity DB", "PostgreSQL", "Данные пользователей")
+    ContainerDb(db_config, "Config DB", "PostgreSQL", "Конфигурационные данные")
+    ContainerDb(db_audit, "Audit DB", "PostgreSQL", "Данные аудита")
+    ContainerDb(db_search, "Search Index", "Elasticsearch", "Геопоиск водителей")
+    ContainerDb(db_cache, "Cache", "Redis", "Кэширование данных")
+    
+    ' ### MONITORING ###
+    Container(prometheus, "Prometheus", "Monitoring", "Сбор метрик")
+    Container(grafana, "Grafana", "Dashboard", "Визуализация метрик")
+    Container(loki, "Loki", "Log Aggregation", "Сбор логов")
+    Container(jaeger, "Jaeger", "Distributed Tracing", "Трассировка запросов")
+    Container(alert_manager, "Alertmanager", "Alert System", "Управление алертами")
+    
+    ' ### LEGACY MONOLITH (During Migration) ###
+    Container(monolith, "Legacy Monolith", "Django", "Монолитное приложение (во время миграции)")
+    ContainerDb(db_monolith, "Monolith DB", "PostgreSQL", "Единая база монолита")
+}
+
+' ### EXTERNAL SYSTEMS ###
+System_Ext(yandex_pay, "Яндекс.Пэй", "Платежный шлюз")
+System_Ext(yandex_maps, "Яндекс.Карты", "Картографический сервис")
+System_Ext(fcm, "FCM", "Push-сервис Google")
+System_Ext(apns, "APNs", "Push-сервис Apple")
+System_Ext(huawei_push, "Huawei Push Kit", "Push-сервис Huawei")
+System_Ext(bank_api, "API Банка", "Банковские выплаты")
+
+' ### USER CONNECTIONS ###
+Rel(passenger, web_passenger, "Использует")
+Rel(driver, web_driver, "Использует")
+Rel(manager, web_portal, "Использует")
+Rel(accountant, admin_portal, "Использует")
+Rel(dev_engineer, api_gateway, "Разрабатывает")
+Rel(sre_engineer, grafana, "Мониторит")
+Rel(security_engineer, security_monitor, "Управляет безопасностью")
+
+' ### SECURITY LAYER CONNECTIONS ###
+Rel(web_passenger, waf, "HTTPS/TLS 1.3")
+Rel(web_driver, waf, "HTTPS/TLS 1.3")
+Rel(web_portal, waf, "HTTPS/TLS 1.3")
+Rel(admin_portal, waf, "HTTPS/TLS 1.3")
+
+Rel(waf, ddos_protection, "Traffic Analysis")
+Rel(waf, api_firewall, "Filtered Traffic")
+
+Rel(api_firewall, network_firewall, "Network Security")
+Rel(api_firewall, api_gateway, "Secured API Calls")
+
+' ### API GATEWAY TO SERVICE MESH ###
+Rel(api_gateway, service_mesh, "HTTP/REST API")
+
+' ### SERVICE MESH TO COMPATIBILITY LAYER ###
+Rel(service_mesh, compatibility_layer, "HTTP/REST API")
+
+' ### COMPATIBILITY LAYER TO MICROSERVICES ###
+Rel(compatibility_layer, booking_service, "HTTP/REST API")
+Rel(compatibility_layer, driver_service, "HTTP/REST API")
+Rel(compatibility_layer, payment_service, "HTTP/REST API")
+Rel(compatibility_layer, pricing_service, "HTTP/REST API")
+Rel(compatibility_layer, payout_service, "HTTP/REST API")
+Rel(compatibility_layer, notification_service, "HTTP/REST API")
+Rel(compatibility_layer, geography_service, "HTTP/REST API")
+Rel(compatibility_layer, analytics_service, "HTTP/REST API")
+Rel(compatibility_layer, fraud_service, "HTTP/REST API")
+Rel(compatibility_layer, identity_service, "HTTP/REST API")
+Rel(compatibility_layer, config_service, "HTTP/REST API")
+Rel(compatibility_layer, audit_service, "HTTP/REST API")
+
+' ### COMPATIBILITY LAYER TO MONOLITH (Fallback) ###
+Rel(compatibility_layer, monolith, "HTTP/REST API", "Fallback")
+
+' ### MICROSERVICES TO DATABASES ###
+Rel(booking_service, db_booking, "ORM/SQL")
+Rel(driver_service, db_driver, "ORM/SQL")
+Rel(payment_service, db_payment, "ORM/SQL")
+Rel(pricing_service, db_pricing, "ORM/SQL")
+Rel(payout_service, db_payout, "ORM/SQL")
+Rel(notification_service, db_notification, "ORM/SQL")
+Rel(geography_service, db_geography, "ORM/SQL")
+Rel(analytics_service, db_analytics, "SQL")
+Rel(fraud_service, db_fraud, "ORM/SQL")
+Rel(identity_service, db_identity, "ORM/SQL")
+Rel(config_service, db_config, "ORM/SQL")
+Rel(audit_service, db_audit, "ORM/SQL")
+
+' ### MICROSERVICES TO CACHE ###
+Rel(booking_service, db_cache, "Redis")
+Rel(driver_service, db_cache, "Redis")
+Rel(pricing_service, db_cache, "Redis")
+Rel(geography_service, db_cache, "Redis")
+
+' ### GEOGRAPHY SERVICE TO SEARCH ###
+Rel(geography_service, db_search, "Elasticsearch API")
+
+' ### MICROSERVICES TO EVENT BUS ###
+Rel(booking_service, event_bus, "Kafka Producer")
+Rel(driver_service, event_bus, "Kafka Producer")
+Rel(payment_service, event_bus, "Kafka Producer")
+Rel(pricing_service, event_bus, "Kafka Producer")
+Rel(payout_service, event_bus, "Kafka Producer")
+Rel(notification_service, event_bus, "Kafka Producer")
+Rel(geography_service, event_bus, "Kafka Producer")
+Rel(analytics_service, event_bus, "Kafka Producer")
+Rel(fraud_service, event_bus, "Kafka Producer")
+
+' ### EVENT BUS TO MICROSERVICES ###
+Rel(event_bus, notification_service, "Kafka Consumer")
+Rel(event_bus, analytics_service, "Kafka Consumer")
+Rel(event_bus, audit_service, "Kafka Consumer")
+
+' ### SECURITY SERVICES CONNECTIONS ###
+Rel(security_monitor, waf, "Security Events")
+Rel(security_monitor, api_firewall, "Security Events")
+Rel(security_monitor, network_firewall, "Security Events")
+Rel(security_monitor, ddos_protection, "Security Events")
+
+Rel(vulnerability_scanner, booking_service, "Vulnerability Scan")
+Rel(vulnerability_scanner, driver_service, "Vulnerability Scan")
+Rel(vulnerability_scanner, payment_service, "Vulnerability Scan")
+Rel(vulnerability_scanner, pricing_service, "Vulnerability Scan")
+Rel(vulnerability_scanner, payout_service, "Vulnerability Scan")
+
+Rel(secret_manager, booking_service, "Secrets")
+Rel(secret_manager, driver_service, "Secrets")
+Rel(secret_manager, payment_service, "Secrets")
+Rel(secret_manager, pricing_service, "Secrets")
+Rel(secret_manager, payout_service, "Secrets")
+
+Rel(certificate_manager, waf, "SSL Certificates")
+Rel(certificate_manager, api_firewall, "SSL Certificates")
+
+' ### EXTERNAL INTEGRATIONS ###
+Rel(payment_service, yandex_pay, "REST API")
+Rel(geography_service, yandex_maps, "REST API")
+Rel(notification_service, fcm, "REST API")
+Rel(notification_service, apns, "REST API")
+Rel(notification_service, huawei_push, "REST API")
+Rel(payout_service, bank_api, "REST API")
+
+' ### MONITORING ###
+Rel(booking_service, prometheus, "Metrics")
+Rel(driver_service, prometheus, "Metrics")
+Rel(payment_service, prometheus, "Metrics")
+Rel(pricing_service, prometheus, "Metrics")
+Rel(payout_service, prometheus, "Metrics")
+Rel(notification_service, prometheus, "Metrics")
+Rel(geography_service, prometheus, "Metrics")
+Rel(analytics_service, prometheus, "Metrics")
+Rel(fraud_service, prometheus, "Metrics")
+Rel(identity_service, prometheus, "Metrics")
+Rel(config_service, prometheus, "Metrics")
+Rel(audit_service, prometheus, "Metrics")
+
+Rel(prometheus, grafana, "PromQL")
+Rel(prometheus, alert_manager, "Alert Rules")
+Rel(alert_manager, sre_engineer, "Notifications")
+
+Rel(booking_service, loki, "Logs")
+Rel(driver_service, loki, "Logs")
+Rel(payment_service, loki, "Logs")
+Rel(pricing_service, loki, "Logs")
+Rel(payout_service, loki, "Logs")
+Rel(notification_service, loki, "Logs")
+Rel(geography_service, loki, "Logs")
+Rel(analytics_service, loki, "Logs")
+Rel(fraud_service, loki, "Logs")
+Rel(identity_service, loki, "Logs")
+Rel(config_service, loki, "Logs")
+Rel(audit_service, loki, "Logs")
+
+Rel(booking_service, jaeger, "Traces")
+Rel(driver_service, jaeger, "Traces")
+Rel(payment_service, jaeger, "Traces")
+Rel(pricing_service, jaeger, "Traces")
+Rel(payout_service, jaeger, "Traces")
+Rel(notification_service, jaeger, "Traces")
+Rel(geography_service, jaeger, "Traces")
+Rel(analytics_service, jaeger, "Traces")
+Rel(fraud_service, jaeger, "Traces")
+Rel(identity_service, jaeger, "Traces")
+Rel(config_service, jaeger, "Traces")
+Rel(audit_service, jaeger, "Traces")
+
+' ### LEGACY MONOLITH CONNECTIONS ###
+Rel(monolith, db_monolith, "ORM/SQL")
+Rel(monolith, yandex_pay, "REST API")
+Rel(monolith, yandex_maps, "REST API")
+Rel(monolith, fcm, "REST API")
+Rel(monolith, apns, "REST API")
+Rel(monolith, huawei_push, "REST API")
+Rel(monolith, bank_api, "REST API")
+
+@enduml

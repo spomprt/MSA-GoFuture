@@ -1,0 +1,133 @@
+@startuml C2_Partner_Onboarding_Process
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title GoFuture Partner Onboarding Process - C2 Level
+
+Person(partner_contact, "Partner Contact", "Представитель партнёра")
+Person(platform_admin, "Platform Administrator", "Администратор платформы")
+Person(ops_engineer, "Operations Engineer", "Инженер операций")
+
+System_Boundary(onboarding_system, "Partner Onboarding System") {
+    
+    ' ### ONBOARDING WORKFLOW ###
+    Container(onboarding_api, "Onboarding API", "Spring Boot", "API для процесса онбординга")
+    Container(workflow_engine, "Workflow Engine", "Camunda", "Оркестрация процесса онбординга")
+    Container(approval_service, "Approval Service", "Spring Boot", "Система одобрений")
+    
+    ' ### INFRASTRUCTURE PROVISIONING ###
+    Container(terraform_service, "Terraform Service", "Terraform", "Создание инфраструктуры")
+    Container(helm_service, "Helm Service", "Helm", "Развёртывание приложений")
+    Container(k8s_api, "Kubernetes API", "Kubernetes", "Управление кластером")
+    
+    ' ### IAM SETUP ###
+    Container(keycloak_admin, "Keycloak Admin API", "Keycloak", "Создание IAM ресурсов")
+    Container(ldap_sync, "LDAP Sync Service", "Spring Boot", "Синхронизация с LDAP")
+    
+    ' ### MONITORING SETUP ###
+    Container(monitoring_config, "Monitoring Config Service", "Spring Boot", "Настройка мониторинга")
+    Container(prometheus_config, "Prometheus Config", "Prometheus", "Конфигурация метрик")
+    Container(grafana_config, "Grafana Config", "Grafana", "Конфигурация дашбордов")
+    
+    ' ### TESTING ###
+    Container(test_runner, "Test Runner", "TestNG", "Автоматическое тестирование")
+    Container(health_checker, "Health Checker", "Spring Boot", "Проверка работоспособности")
+    
+    ' ### NOTIFICATION ###
+    Container(notification_service, "Notification Service", "Spring Boot", "Уведомления")
+    Container(email_service, "Email Service", "Spring Boot", "Email уведомления")
+    Container(slack_service, "Slack Service", "Spring Boot", "Slack уведомления")
+    
+    ' ### DATABASE ###
+    ContainerDb(onboarding_db, "Onboarding DB", "PostgreSQL", "Хранение состояния процесса")
+    ContainerDb(partner_registry, "Partner Registry", "PostgreSQL", "Реестр партнёров")
+}
+
+' ### EXTERNAL SYSTEMS ###
+System_Ext(kubernetes_cluster, "Kubernetes Cluster", "Целевой кластер")
+System_Ext(partner_db, "Partner Database", "База данных партнёра")
+System_Ext(keycloak, "Keycloak", "IAM система")
+System_Ext(monitoring_stack, "Monitoring Stack", "Prometheus, Grafana, Jaeger")
+System_Ext(ldap_server, "LDAP Server", "Корпоративный LDAP")
+
+' ### USER INTERACTIONS ###
+Rel(partner_contact, onboarding_api, "Регистрация партнёра")
+Rel(platform_admin, approval_service, "Одобрение заявки")
+Rel(ops_engineer, monitoring_config, "Мониторинг процесса")
+
+' ### ONBOARDING WORKFLOW ###
+Rel(onboarding_api, workflow_engine, "Инициирует процесс")
+Rel(workflow_engine, approval_service, "Запрос одобрения")
+Rel(workflow_engine, terraform_service, "Создание инфраструктуры")
+Rel(workflow_engine, helm_service, "Развёртывание сервисов")
+Rel(workflow_engine, keycloak_admin, "Настройка IAM")
+Rel(workflow_engine, monitoring_config, "Настройка мониторинга")
+Rel(workflow_engine, test_runner, "Запуск тестов")
+Rel(workflow_engine, notification_service, "Уведомления")
+
+' ### INFRASTRUCTURE PROVISIONING ###
+Rel(terraform_service, k8s_api, "Создание ресурсов")
+Rel(helm_service, k8s_api, "Развёртывание приложений")
+Rel(k8s_api, kubernetes_cluster, "Управление кластером")
+
+' ### IAM SETUP ###
+Rel(keycloak_admin, keycloak, "Создание realm и пользователей")
+Rel(ldap_sync, ldap_server, "Синхронизация пользователей")
+
+' ### MONITORING SETUP ###
+Rel(monitoring_config, prometheus_config, "Конфигурация метрик")
+Rel(monitoring_config, grafana_config, "Конфигурация дашбордов")
+Rel(prometheus_config, monitoring_stack, "Настройка мониторинга")
+Rel(grafana_config, monitoring_stack, "Настройка визуализации")
+
+' ### TESTING ###
+Rel(test_runner, health_checker, "Проверка сервисов")
+Rel(health_checker, kubernetes_cluster, "Health checks")
+
+' ### NOTIFICATIONS ###
+Rel(notification_service, email_service, "Email уведомления")
+Rel(notification_service, slack_service, "Slack уведомления")
+
+' ### DATA STORAGE ###
+Rel(onboarding_api, onboarding_db, "Сохраняет состояние")
+Rel(onboarding_api, partner_registry, "Регистрирует партнёра")
+Rel(workflow_engine, onboarding_db, "Обновляет статус")
+
+' ### PROCESS FLOW ANNOTATIONS ###
+note right of workflow_engine
+  1. Partner Registration
+  2. Approval Process
+  3. Infrastructure Provisioning
+  4. Service Deployment
+  5. IAM Setup
+  6. Monitoring Configuration
+  7. Testing
+  8. Activation
+end note
+
+note right of terraform_service
+  Creates:
+  - Kubernetes Namespace
+  - Database Instance
+  - Network Policies
+  - Resource Quotas
+  - Storage Volumes
+end note
+
+note right of helm_service
+  Deploys:
+  - Booking Service
+  - Driver Service
+  - Payment Service
+  - Analytics Service
+  - ML Services
+end note
+
+note right of keycloak_admin
+  Creates:
+  - Partner Realm
+  - Default Roles
+  - Admin User
+  - Service Accounts
+end note
+
+@enduml
